@@ -53,8 +53,19 @@ npm run build
 pm2 start ecosystem.config.cjs      # http://localhost:3000
 npm run export:static                # static-export/ と static-export-heteml.zip を生成
 ```
-- `static-export/` の中身をヘテムルにFTPでアップロード（`.htaccess` を含む）
-- 書き出しスクリプトは、ドメイン違い・末尾スラッシュ抜け・空ページを検出すると止まる
+- `static-export/` の中身をヘテムルにFTPでアップロード（`.htaccess` と `404.html` を含む）
+- 書き出しスクリプトは、ドメイン違い・末尾スラッシュ抜け・空ページ・sitemapにあるのにファイルが無いページを検出すると止まる
+
+### URLのルール（2026-12-01〜）
+- 正式URLは **https:// かつ 末尾スラッシュ付き**（例: `https://ecocute.estech.ltd/leak/`）
+- canonical・og:url・パンくず・sitemap・llms.txt はすべてこの形に統一（`src/pages/layout.ts` で自動付与）
+- `.htaccess`（元は `scripts/htaccess.template`）の動き
+  - `http://` → `https://` へ301（ヘテムル公式の記述）
+  - 末尾スラッシュなし → 末尾スラッシュ付きへ301（http・/なしの場合も1回で着地）
+  - 存在しないURLは `404.html`（ステータス404・noindex）
+  - index.html の無いフォルダ（`/static/` など）は一覧を見せない（403）
+  - セキュリティヘッダ：X-Content-Type-Options / X-Frame-Options / Referrer-Policy / Permissions-Policy / HSTS
+- Apache 2.4 で実地検証済み（54ページすべて200、301・404・403・ヘッダを確認）
 
 ## 今後の課題
 - Googleビジネスプロフィールの登録・口コミ集め（MEOで最も効果が大きい）
@@ -63,4 +74,4 @@ npm run export:static                # static-export/ と static-export-heteml.z
 - Tailwind CDN をビルド版に置き換えて表示速度を改善
 
 ## 更新日
-2026-11-26
+2026-12-01

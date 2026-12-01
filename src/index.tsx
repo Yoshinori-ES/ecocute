@@ -9,9 +9,11 @@ import { subsidyPage } from './pages/subsidy'
 import { createCityPageHandler, createCityIndexHandler, allCityRoutes, allCitySlugs } from './pages/area-city'
 import { createTroublePageHandler, guideIndexHandler, allTroubleSlugs } from './pages/guide'
 import { warrantyPage } from './pages/warranty'
+import { layout } from './pages/layout'
 import { SITE_URL, BUSINESS, FORM_URL } from './config'
 
-const app = new Hono()
+// strict: false → /leak と /leak/ のどちらでも表示（書き出し・プレビュー用）
+const app = new Hono({ strict: false })
 
 // ===== 既存ページルート =====
 app.get('/', topPage)
@@ -99,14 +101,14 @@ app.get('/llms.txt', (c) => c.text(`# ${BUSINESS.brand}（${BUSINESS.company}）
 
 ## 主なページ
 - [トップ](${SITE_URL}/): サービス概要・選ばれる理由・よくある質問
-- [漏水・故障の応急処置](${SITE_URL}/leak): 水漏れ時の4ステップ
-- [エラーコード一覧](${SITE_URL}/error-codes): メーカー7社のエラーコードと対処法
-- [補助金](${SITE_URL}/subsidy): 給湯省エネ2026事業の条件と申請の流れ
-- [ご依頼の流れ](${SITE_URL}/flow): 問い合わせから支払いまで9ステップ
-- [対応エリア](${SITE_URL}/area)
-- [会社概要・資格](${SITE_URL}/company)
-- [保証規定](${SITE_URL}/warranty)
-- [お役立ちガイド](${SITE_URL}/guide): 故障・修理・交換費用・寿命・お湯が出ないときの解説
+- [漏水・故障の応急処置](${SITE_URL}/leak/): 水漏れ時の4ステップ
+- [エラーコード一覧](${SITE_URL}/error-codes/): メーカー7社のエラーコードと対処法
+- [補助金](${SITE_URL}/subsidy/): 給湯省エネ2026事業の条件と申請の流れ
+- [ご依頼の流れ](${SITE_URL}/flow/): 問い合わせから支払いまで9ステップ
+- [対応エリア](${SITE_URL}/area/)
+- [会社概要・資格](${SITE_URL}/company/)
+- [保証規定](${SITE_URL}/warranty/)
+- [お役立ちガイド](${SITE_URL}/guide/): 故障・修理・交換費用・寿命・お湯が出ないときの解説
 `))
 
 // ===== サイトマップ XML =====
@@ -146,7 +148,7 @@ app.get('/sitemap.xml', (c) => {
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${allPages.map(p => `  <url>
-    <loc>${baseUrl}${p.url}</loc>
+    <loc>${baseUrl}${p.url === '/' ? '/' : `${p.url}/`}</loc>
     <lastmod>${now}</lastmod>
     <changefreq>${p.changefreq}</changefreq>
     <priority>${p.priority}</priority>
@@ -155,5 +157,31 @@ ${allPages.map(p => `  <url>
 
   return c.text(xml, 200, { 'Content-Type': 'application/xml' })
 })
+
+// ===== 404ページ（存在しないURL） =====
+app.notFound((c) => c.html(layout({
+  title: 'ページが見つかりません｜袋井市のエコキュート専門店',
+  description: 'お探しのページは見つかりませんでした。',
+  canonical: `${SITE_URL}/`,
+  noindex: true
+}, `
+<section id="not-found" class="py-16 px-4 text-center">
+  <div class="max-w-xl mx-auto">
+    <div class="text-6xl font-black text-sky-700 mb-2">404</div>
+    <h1 class="text-2xl font-black mb-3">ページが見つかりません</h1>
+    <p class="text-gray-600 text-sm mb-8">お探しのページは移動または削除された可能性があります。</p>
+    <div class="flex flex-col sm:flex-row justify-center gap-3">
+      <a href="/" class="inline-flex items-center justify-center gap-2 bg-sky-700 hover:bg-sky-800 text-white font-bold px-6 py-3 rounded-xl"><i class="fas fa-home"></i>トップページへ</a>
+      <a href="tel:05017201813" class="inline-flex items-center justify-center gap-2 bg-gradient-to-r from-orange-500 to-red-500 text-white font-bold px-6 py-3 rounded-xl"><i class="fas fa-phone-alt"></i>050-1720-1813</a>
+    </div>
+    <div class="mt-8 flex flex-wrap justify-center gap-x-4 gap-y-2 text-sm">
+      <a href="/leak" class="text-orange-600 hover:underline">漏水・故障</a>
+      <a href="/error-codes" class="text-orange-600 hover:underline">エラーコード</a>
+      <a href="/subsidy" class="text-orange-600 hover:underline">補助金</a>
+      <a href="/area" class="text-orange-600 hover:underline">対応エリア</a>
+      <a href="/company" class="text-orange-600 hover:underline">会社概要</a>
+    </div>
+  </div>
+</section>`), 404))
 
 export default app

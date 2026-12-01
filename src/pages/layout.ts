@@ -9,6 +9,7 @@ interface LayoutOptions {
   ogType?: string
   bodyClass?: string
   structuredData?: object | object[]
+  noindex?: boolean   // 404ページなど検索に載せないページ
 }
 
 // CTAフローティングバー（全ページ共通 スマホ下部固定）
@@ -244,14 +245,16 @@ function buildBreadcrumb(canonical: string) {
   let acc = ''
   segments.forEach((seg, i) => {
     acc += `/${seg}`
-    items.push({ "@type": "ListItem", "position": i + 2, "name": PAGE_NAMES[seg] || seg, "item": `${SITE_URL}${acc}` })
+    items.push({ "@type": "ListItem", "position": i + 2, "name": PAGE_NAMES[seg] || seg, "item": `${SITE_URL}${acc}/` })
   })
   return { "@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": items }
 }
 
 export function layout(options: LayoutOptions, content: string): string {
-  const { title, description, canonical, ogType = 'website', structuredData } = options
-  const breadcrumbLD = buildBreadcrumb(canonical)
+  const { title, description, ogType = 'website', structuredData } = options
+  // 正式URLは末尾スラッシュ付きに統一（ヘテムルでは /xxx/ が実体のURL）
+  const canonical = options.canonical.endsWith('/') ? options.canonical : `${options.canonical}/`
+  const breadcrumbLD = options.noindex ? null : buildBreadcrumb(canonical)
   
   const structuredDataScript = (Array.isArray(structuredData) ? structuredData : structuredData ? [structuredData] : [])
     .map(d => `<script type="application/ld+json">${JSON.stringify(d)}</script>`).join('\n  ')
@@ -263,8 +266,8 @@ export function layout(options: LayoutOptions, content: string): string {
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${title}</title>
   <meta name="description" content="${description}">
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1">
-  <link rel="canonical" href="${canonical}">
+  <meta name="robots" content="${options.noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large, max-snippet:-1'}">
+  ${options.noindex ? '' : `<link rel="canonical" href="${canonical}">`}
   
   <meta name="theme-color" content="#0369a1">
   <meta name="format-detection" content="telephone=no">

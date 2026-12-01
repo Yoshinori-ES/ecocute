@@ -32,8 +32,11 @@ for p in $PATHS; do
   count=$((count + 1))
 done
 
+# 404ページ
+curl -s "$BASE/__export_404_check__" > "$OUT/404.html"
+
 # 内部リンクに末尾スラッシュを付与（/static・ファイル・アンカー・ルートは除外）
-find "$OUT" -name index.html -print0 | xargs -0 perl -pi -e 's{href="(/(?!static/)[a-z0-9\-/]*[a-z0-9\-])"}{href="$1/"}g'
+find "$OUT" -name "*.html" -print0 | xargs -0 perl -pi -e 's{href="(/(?!static/)[a-z0-9\-/]*[a-z0-9\-])"}{href="$1/"}g'
 
 # 静的ファイル
 cp -r public/static "$OUT/"
@@ -51,6 +54,20 @@ other=$(grep -rlE "https?://(estech-ecocute\.pages\.dev|localhost)" "$OUT" --inc
 [ "$other" -gt 0 ] && { echo "❌ 本番以外のドメインが残存: $other ファイル"; fail=1; }
 noslash=$(grep -rhoE 'href="/(leak|flow|area|guide|company|subsidy|warranty|error-codes)[a-z0-9/-]*[a-z0-9-]"' "$OUT" | wc -l || true)
 [ "$noslash" -gt 0 ] && { echo "❌ 末尾スラッシュ無しの内部リンク: $noslash 件"; fail=1; }
+# canonical が全ページ「https://本番/…/」になっているか
+badcanon=$(grep -rL "rel=\"canonical\" href=\"${SITE_URL}/\([a-z0-9/-]*/\)\?\"" "$OUT" --include=index.html | wc -l || true)
+[ "$badcanon" -gt 0 ] && { echo "❌ canonical が末尾スラッシュ付きでないページ: $badcanon 件"; fail=1; }
+# sitemap の URL がすべて末尾スラッシュ付きか
+badloc=$(grep -oP '(?<=<loc>)[^<]+' "$OUT/sitemap.xml" | grep -vc '/$' || true)
+[ "$badloc" -gt 0 ] && { echo "❌ sitemap に末尾スラッシュなしのURL: $badloc 件"; fail=1; }
+# sitemap の全URLに実ファイルがあるか（前回アップロード漏れした浜松市などを含む）
+missing=0
+for p in $(grep -oP '(?<=<loc>)[^<]+' "$OUT/sitemap.xml" | sed "s|^$SITE_URL||"); do
+  [ -f "$OUT${p}index.html" ] || { echo "❌ ファイルなし: ${p}"; missing=$((missing + 1)); }
+done
+[ "$missing" -gt 0 ] && fail=1
+# 404ページ
+grep -q 'noindex' "$OUT/404.html" || { echo "❌ 404.html が正しく書き出されていない"; fail=1; }
 [ "$fail" -ne 0 ] && exit 1
 
 rm -f static-export-heteml.zip

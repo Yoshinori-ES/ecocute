@@ -1,26 +1,57 @@
+# =====================================================================
+# ecocute.estech.ltd 用 .htaccess（ヘテムル）
+# 正式URLは https:// かつ 末尾スラッシュ付き（例: https://ecocute.estech.ltd/leak/）
+# このファイルは scripts/htaccess.template から自動でコピーされます
+# =====================================================================
+
 AddDefaultCharset UTF-8
 DirectoryIndex index.html
 
-# ディレクトリスラッシュの自動付与を無効化
+# フォルダ名だけのURLに Apache が自動でスラッシュを付ける機能は使わず、
+# 下の RewriteRule で https のまま1回で転送する
 DirectorySlash Off
 
 <IfModule mod_rewrite.c>
   RewriteEngine On
-  
-  # 末尾スラッシュなし → index.htmlを直接返す
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_FILENAME} !-d
-  RewriteCond %{DOCUMENT_ROOT}/%{REQUEST_URI}/index.html -f
-  RewriteRule ^(.+)$ /$1/index.html [L]
-  
-  # 末尾スラッシュあり → index.htmlを返す
-  RewriteCond %{REQUEST_FILENAME} !-f
-  RewriteCond %{REQUEST_URI} /$
-  RewriteCond %{DOCUMENT_ROOT}/%{REQUEST_URI}index.html -f
-  RewriteRule ^(.+)/$ /$1/index.html [L]
+
+  # 0) http かつ 末尾スラッシュなしのフォルダ → https + 末尾スラッシュへ1回で転送
+  RewriteCond %{HTTPS} !on
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_URI} !/$
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI}/ [R=301,L]
+
+  # 1) http → https（ヘテムル公式の記述）
+  RewriteCond %{HTTPS} !on
+  RewriteRule ^(.*)$ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+  # 2) 末尾スラッシュなし → 末尾スラッシュ付きへ 301
+  #    例: /leak → /leak/ 、/area/iwata/ecocute → /area/iwata/ecocute/
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_URI} !/$
+  RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI}/ [R=301,L]
+
+  # 3) 末尾スラッシュ付き → そのフォルダの index.html を表示
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html -f
+  RewriteRule ^(.*)$ /$1index.html [L]
+
+  # 4) index.html の無いフォルダ（/static/ など）はファイル一覧を見せない
+  RewriteCond %{REQUEST_FILENAME} -d
+  RewriteCond %{REQUEST_FILENAME}/index.html !-f
+  RewriteRule ^ - [F]
 </IfModule>
 
-ErrorDocument 404 /index.html
+# 存在しないURLは専用の404ページ（ステータスも404のまま）
+ErrorDocument 404 /404.html
+
+# セキュリティヘッダ
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "SAMEORIGIN"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000"
+</IfModule>
 
 # キャッシュ
 <IfModule mod_expires.c>
@@ -30,10 +61,11 @@ ErrorDocument 404 /index.html
   ExpiresByType application/javascript "access plus 1 month"
   ExpiresByType image/jpeg "access plus 1 year"
   ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
   ExpiresByType image/svg+xml "access plus 1 year"
 </IfModule>
 
-# Gzip
+# 圧縮
 <IfModule mod_deflate.c>
-  AddOutputFilterByType DEFLATE text/html text/css application/javascript image/svg+xml application/xml
+  AddOutputFilterByType DEFLATE text/html text/css text/plain application/javascript image/svg+xml application/xml
 </IfModule>
