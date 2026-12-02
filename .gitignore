@@ -6,3 +6,4 @@ dist/
 .pm2/
 pids/
 upload-fix-*.zip
+upload-hamamatsu.zip
