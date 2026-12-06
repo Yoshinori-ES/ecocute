@@ -365,6 +365,36 @@ const serviceCategories: ServiceCategory[] = [
 // ===================================================================
 // ページ生成関数
 // ===================================================================
+// 地域ページ共通：補助金の無料申請代行・お支払い方法
+function cityPerksBlock(cityName: string): string {
+  return `
+    <!-- 補助金申請代行・お支払い方法 -->
+    <div id="city-perks" class="grid md:grid-cols-2 gap-4 mb-10">
+      <div class="city-perk-subsidy bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl p-5 border-2 border-green-200">
+        <div class="text-xs font-bold text-green-700 mb-1"><i class="fas fa-award text-yellow-500 mr-1"></i>給湯省エネ2026事業</div>
+        <h2 class="font-black text-lg mb-2">補助金の申請は当店が無料で代行</h2>
+        <p class="text-sm text-gray-700 leading-relaxed mb-3">${cityName}のお客様も、<strong>公式登録事業者による無料ワンストップ申請代行・有資格者による完全自社施工</strong>のため、<strong class="text-orange-600">実質ご負担額に自信あり</strong>。</p>
+        <ul class="space-y-1.5 text-sm text-gray-600 mb-3">
+          <li class="flex items-start gap-2"><i class="fas fa-check-circle text-green-500 mt-0.5"></i>エコキュートの補助金 最大12万円</li>
+          <li class="flex items-start gap-2"><i class="fas fa-check-circle text-green-500 mt-0.5"></i>面倒な申請書類の作成・提出はすべて当店で</li>
+        </ul>
+        <p class="text-xs text-gray-500 mb-2">※予算上限に達し次第、受付終了となります。</p>
+        <a href="/subsidy" class="inline-flex items-center gap-1 text-sm text-green-700 font-bold hover:underline">補助金の詳細を見る <i class="fas fa-arrow-right"></i></a>
+      </div>
+      <div class="city-perk-payment bg-white rounded-2xl p-5 border-2 border-sky-200">
+        <div class="text-xs font-bold text-sky-700 mb-1"><i class="fas fa-credit-card mr-1"></i>お支払い方法</div>
+        <h2 class="font-black text-lg mb-2">カード・電子マネーでお支払いOK</h2>
+        <ul class="space-y-1.5 text-sm text-gray-600 mb-3">
+          <li class="flex items-start gap-2"><i class="fas fa-money-bill-wave text-green-500 mt-0.5 w-4 text-center"></i>現金・銀行振込</li>
+          <li class="flex items-start gap-2"><i class="fas fa-credit-card text-blue-500 mt-0.5 w-4 text-center"></i>クレジットカード（タッチ決済可）<span class="text-xs text-gray-400">VISA／Mastercard／JCB／AMEX／Diners／Discover／銀聯</span></li>
+          <li class="flex items-start gap-2"><i class="fas fa-train text-pink-500 mt-0.5 w-4 text-center"></i>交通系電子マネー・iD／QUICPay等の電子マネー</li>
+          <li class="flex items-start gap-2"><i class="fas fa-qrcode text-red-500 mt-0.5 w-4 text-center"></i>PayPay等のQRコード決済</li>
+        </ul>
+        <img src="/static/images/payment-methods.jpg" alt="対応決済ブランド一覧（クレジットカード・交通系電子マネー・電子マネー・QRコード決済）" class="w-full max-w-xs rounded-lg border border-gray-200" loading="lazy">
+      </div>
+    </div>`
+}
+
 function generateCityPage(city: CityData, category: ServiceCategory): string {
   const nearbyLinks = cities
     .filter(c => c.slug !== city.slug)
@@ -432,6 +462,7 @@ function generateCityPage(city: CityData, category: ServiceCategory): string {
     <div class="grid gap-5 mb-10">
       ${category.sections(city)}
     </div>
+${cityPerksBlock(city.name)}
 
     <!-- 当社の強み -->
     <div class="bg-gradient-to-br from-orange-50 to-amber-50 rounded-2xl p-6 border border-orange-200 mb-10">
@@ -604,6 +635,10 @@ export function createCityIndexHandler(citySlug: string) {
       </a>
     </div>
 
+    <div class="mt-10">
+${cityPerksBlock(city.name)}
+    </div>
+
     <!-- 他のエリア -->
     <div class="mt-10 bg-gray-50 rounded-2xl p-5 border border-gray-200">
       <h2 class="font-black text-sm mb-3"><i class="fas fa-map text-gray-400 mr-1"></i>他の対応エリア</h2>
@@ -626,7 +661,7 @@ export function createCityIndexHandler(citySlug: string) {
 `
     return c.html(layout({
       title: `${city.name}のエコキュート・給湯器・ボイラー｜交換・修理なら地域のエコキュート専門店`,
-      description: `${city.name}のエコキュート交換・修理、給湯器交換、ボイラーからの切替えなら地域のエコキュート専門店（イーエス・テック）。袋井市から${city.driveTime}で駆けつけ。有資格者多数在籍。お見積り0円。`,
+      description: `${city.name}のエコキュート交換・修理、給湯器交換、ボイラーからの切替えなら地域のエコキュート専門店（イーエス・テック）。袋井市から${city.driveTime}で駆けつけ。補助金の無料申請代行・カード決済対応。お見積り0円。`,
       canonical: `${SITE_URL}/area/${city.slug}`
     }, content))
   }
